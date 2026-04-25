@@ -2,255 +2,730 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>数字消色块 - 益智闯关游戏</title>
     <style>
-        * {
+        /* CSS Reset and Base Styles */
+        *, *::before, *::after {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            --bg-dark: #1a1a2e;
+            --bg-darker: #0f172a;
+            --card-bg: rgba(255, 255, 255, 0.08);
+            --card-border: rgba(255, 255, 255, 0.15);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.5);
+            --accent-red: #ff6b6b;
+            --accent-yellow: #feca57;
+            --accent-blue: #48dbfb;
+            --accent-pink: #ff9ff3;
+            --accent-purple: #667eea;
+            --shadow-glow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --transition-fast: 0.2s ease;
+            --transition-normal: 0.3s ease;
+        }
+
+        html {
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(180deg, var(--bg-darker) 0%, var(--bg-dark) 50%, #16213e 100%);
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
-            color: #fff;
+            justify-content: flex-start;
+            padding: 16px;
+            gap: 16px;
+            overflow-x: hidden;
+            position: relative;
         }
-        .game-container {
-            text-align: center;
-            padding: 20px;
+
+        /* Background decoration */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse 80% 50% at 20% -20%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse 80% 50% at 80% 120%, rgba(255, 107, 107, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
         }
+
+        /* Main Layout Container */
+        .game-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Header Section */
         .game-header {
-            margin-bottom: 20px;
+            text-align: center;
+            padding: 16px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
         }
+
         .game-title {
-            font-size: 2.5em;
-            font-weight: bold;
-            background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            font-size: clamp(1.8rem, 6vw, 2.5rem);
+            font-weight: 800;
+            letter-spacing: 2px;
+            background: var(--primary-gradient);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
-            margin-bottom: 15px;
-            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.3));
+            line-height: 1.2;
         }
-        .game-info {
+
+        /* Level Selector */
+        .level-selector-container {
             display: flex;
-            justify-content: center;
-            gap: 30px;
-            margin-bottom: 15px;
-            flex-wrap: wrap;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
         }
-        .info-box {
-            background: rgba(255,255,255,0.1);
-            padding: 12px 25px;
-            border-radius: 15px;
-            border: 2px solid rgba(255,255,255,0.2);
-            backdrop-filter: blur(10px);
-        }
-        .info-label {
-            font-size: 0.85em;
-            color: rgba(255,255,255,0.7);
-            margin-bottom: 5px;
-        }
-        .info-value {
-            font-size: 1.5em;
-            font-weight: bold;
-        }
-        .info-value.score { color: #feca57; }
-        .info-value.moves { color: #48dbfb; }
-        .info-value.level { color: #ff6b6b; }
-        .game-rules {
-            background: rgba(255,255,255,0.05);
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-            max-width: 600px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        .rules-title {
-            font-weight: bold;
-            margin-bottom: 10px;
-            color: #ff9ff3;
-        }
-        .rules-text {
-            font-size: 0.9em;
-            line-height: 1.6;
-            color: rgba(255,255,255,0.8);
-        }
-        .canvas-container {
-            position: relative;
-            display: inline-block;
-        }
-        #gameCanvas {
-            border-radius: 15px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-            cursor: pointer;
-        }
-        .game-controls {
-            margin-top: 20px;
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-        .btn {
-            padding: 12px 30px;
-            font-size: 1em;
-            font-weight: bold;
-            border: none;
-            border-radius: 25px;
-            cursor: pointer;
-            transition: all 0.3s ease;
+
+        .level-selector-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
             text-transform: uppercase;
             letter-spacing: 1px;
         }
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+
+        .level-selector {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            padding: 4px;
         }
-        .btn-primary:hover {
+
+        .level-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .level-btn:hover:not(.locked) {
+            background: rgba(255, 255, 255, 0.15);
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
         }
-        .btn-secondary {
-            background: rgba(255,255,255,0.1);
-            color: white;
-            border: 2px solid rgba(255,255,255,0.3);
+
+        .level-btn.active {
+            background: linear-gradient(135deg, var(--accent-red), var(--accent-yellow));
+            border-color: transparent;
+            box-shadow: 0 4px 16px rgba(255, 107, 107, 0.4);
+            transform: scale(1.1);
         }
-        .btn-secondary:hover {
-            background: rgba(255,255,255,0.2);
-            transform: translateY(-2px);
+
+        .level-btn.locked {
+            opacity: 0.4;
+            cursor: not-allowed;
+            filter: grayscale(0.5);
         }
+
+        /* Stats Panel */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 12px;
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+        }
+
+        .stat-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 4px;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .stat-value.level { color: var(--accent-red); }
+        .stat-value.score { color: var(--accent-yellow); }
+        .stat-value.moves { color: var(--accent-blue); }
+
+        /* Rules Section */
+        .rules-section {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.03) 100%);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 4px;
+        }
+
+        .rules-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--accent-pink);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .rules-title::before {
+            content: '💡';
+            font-size: 1rem;
+        }
+
+        .rules-text {
+            font-size: 0.82rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+        }
+
+        .rules-text strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .operator-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            padding: 6px 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: var(--radius-sm);
+            flex-wrap: wrap;
+        }
+
+        .operator-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .operator-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .operator-icon.add { background: rgba(72, 219, 251, 0.2); color: var(--accent-blue); }
+        .operator-icon.sub { background: rgba(255, 159, 243, 0.2); color: var(--accent-pink); }
+        .operator-icon.mul { background: rgba(254, 202, 87, 0.2); color: var(--accent-yellow); }
+        .operator-icon.div { background: rgba(255, 107, 107, 0.2); color: var(--accent-red); }
+
+        /* Game Board Area */
+        .game-board-section {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 8px;
+            min-height: 350px;
+            flex: 1;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            display: inline-block;
+            border-radius: var(--radius-lg);
+            overflow: visible;
+        }
+
+        #gameCanvas {
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-glow);
+            cursor: pointer;
+            display: block;
+            background: rgba(26, 26, 46, 0.95);
+        }
+
+        /* Overlay Styles */
         .overlay {
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(0,0,0,0.8);
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(16px);
             display: flex;
             justify-content: center;
             align-items: center;
-            border-radius: 15px;
-            z-index: 10;
+            border-radius: var(--radius-lg);
+            z-index: 100;
         }
+
+        .overlay.hidden {
+            display: none !important;
+        }
+
         .overlay-content {
             text-align: center;
-            padding: 40px;
+            padding: 32px 24px;
+            max-width: 320px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
         }
+
+        .overlay-icon {
+            font-size: 4rem;
+            margin-bottom: 8px;
+        }
+
         .overlay-title {
-            font-size: 2.5em;
-            font-weight: bold;
-            margin-bottom: 20px;
+            font-size: 1.8rem;
+            font-weight: 800;
+            line-height: 1.3;
         }
-        .overlay-title.win { color: #48dbfb; }
-        .overlay-title.lose { color: #ff6b6b; }
-        .overlay-title.start { color: #ff9ff3; }
-        .overlay-score {
-            font-size: 1.2em;
-            margin-bottom: 30px;
-            color: rgba(255,255,255,0.8);
+
+        .overlay-title.start { 
+            color: var(--accent-pink);
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
         }
+        .overlay-title.win { color: var(--accent-blue); }
+        .overlay-title.lose { color: var(--accent-red); }
+
+        .overlay-message {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .overlay-score-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 16px;
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--card-border);
+        }
+
+        .overlay-score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .overlay-score-row .label { color: var(--text-muted); }
+        .overlay-score-row .value { 
+            color: var(--accent-yellow); 
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .overlay-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .overlay-buttons .row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .overlay-buttons .row > * {
+            flex: 1;
+        }
+
         .hint-text {
-            font-size: 0.85em;
-            color: rgba(255,255,255,0.5);
-            margin-top: 10px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-style: italic;
         }
-        .level-selector {
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-purple), #764ba2);
+            color: var(--text-primary);
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+            filter: brightness(1.05);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .btn-small {
+            padding: 10px 18px;
+            font-size: 0.8rem;
+        }
+
+        /* Controls Section */
+        .controls-section {
             display: flex;
             justify-content: center;
-            gap: 10px;
-            margin-bottom: 15px;
+            gap: 12px;
+            padding: 8px 4px 16px;
             flex-wrap: wrap;
         }
-        .level-btn {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            border: 2px solid rgba(255,255,255,0.3);
-            background: rgba(255,255,255,0.1);
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.3s ease;
+
+        .controls-section .btn {
+            min-width: 120px;
         }
-        .level-btn:hover {
-            background: rgba(255,255,255,0.2);
-            transform: scale(1.1);
+
+        /* Responsive Design */
+        @media (max-width: 480px) {
+            body {
+                padding: 12px 8px;
+                gap: 8px;
+            }
+
+            .game-wrapper {
+                gap: 8px;
+            }
+
+            .game-header {
+                padding: 8px 4px;
+                gap: 8px;
+            }
+
+            .stats-panel {
+                gap: 8px;
+                padding: 10px 8px;
+            }
+
+            .stat-value {
+                font-size: 1.3rem;
+            }
+
+            .level-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 0.8rem;
+            }
+
+            .rules-section {
+                padding: 12px;
+            }
+
+            .game-board-section {
+                min-height: 300px;
+                padding: 4px;
+            }
+
+            .overlay-content {
+                padding: 24px 16px;
+            }
+
+            .overlay-title {
+                font-size: 1.5rem;
+            }
+
+            .btn {
+                padding: 11px 20px;
+                font-size: 0.85rem;
+            }
+
+            .controls-section .btn {
+                min-width: 100px;
+            }
         }
-        .level-btn.active {
-            background: linear-gradient(135deg, #ff6b6b, #feca57);
-            border-color: transparent;
-            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+
+        @media (max-height: 700px) {
+            .game-title {
+                font-size: clamp(1.5rem, 5vw, 2rem);
+            }
+
+            .rules-section {
+                display: none;
+            }
+
+            .game-board-section {
+                min-height: 280px;
+            }
+
+            .stats-panel {
+                padding: 8px;
+            }
+
+            .game-header {
+                gap: 6px;
+                padding: 8px 4px;
+            }
         }
-        .level-btn.locked {
-            opacity: 0.5;
-            cursor: not-allowed;
+
+        @media (min-width: 768px) {
+            .game-wrapper {
+                max-width: 650px;
+            }
+
+            .stats-panel {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 16px;
+            }
+
+            .stat-card {
+                padding: 12px 8px;
+            }
+
+            .stat-label {
+                font-size: 0.85rem;
+            }
+
+            .stat-value {
+                font-size: 1.7rem;
+            }
+
+            .level-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+        }
+
+        /* Animation Classes */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .animate-pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
         }
     </style>
 </head>
 <body>
-    <div class="game-container">
+    <div class="game-wrapper">
+        <!-- Header Section -->
         <div class="game-header">
             <h1 class="game-title">数字消色块</h1>
-            <div class="level-selector" id="levelSelector"></div>
-            <div class="game-info">
-                <div class="info-box">
-                    <div class="info-label">关卡</div>
-                    <div class="info-value level" id="levelDisplay">1</div>
-                </div>
-                <div class="info-box">
-                    <div class="info-label">分数</div>
-                    <div class="info-value score" id="scoreDisplay">0</div>
-                </div>
-                <div class="info-box">
-                    <div class="info-label">剩余步数</div>
-                    <div class="info-value moves" id="movesDisplay">30</div>
-                </div>
+            
+            <!-- Level Selector -->
+            <div class="level-selector-container">
+                <div class="level-selector-label">选择关卡</div>
+                <div class="level-selector" id="levelSelector"></div>
             </div>
-            <div class="game-rules">
-                <div class="rules-title">游戏规则</div>
-                <div class="rules-text">
-                    点击选择一个数字方块，然后点击相邻的另一个方块进行交换。<br>
-                    当两个相邻方块通过 <strong>加减乘除</strong> 运算结果相等时，它们会消除！<br>
-                    例如：<strong>2+3=5</strong> 或 <strong>3×2=6</strong> 或 <strong>8÷2=4</strong>
+            
+            <!-- Stats Panel -->
+            <div class="stats-panel">
+                <div class="stat-card">
+                    <div class="stat-label">关卡</div>
+                    <div class="stat-value level" id="levelDisplay">1</div>
                 </div>
-            </div>
-        </div>
-        <div class="canvas-container">
-            <canvas id="gameCanvas"></canvas>
-            <div class="overlay" id="startOverlay">
-                <div class="overlay-content">
-                    <div class="overlay-title start">数字消色块</div>
-                    <div class="overlay-score">运用算术智慧，消除所有色块！</div>
-                    <button class="btn btn-primary" id="startBtn">开始游戏</button>
-                    <div class="hint-text">点击方块选择，再点击相邻方块交换</div>
+                <div class="stat-card">
+                    <div class="stat-label">分数</div>
+                    <div class="stat-value score" id="scoreDisplay">0</div>
                 </div>
-            </div>
-            <div class="overlay" id="winOverlay" style="display: none;">
-                <div class="overlay-content">
-                    <div class="overlay-title win">恭喜过关！</div>
-                    <div class="overlay-score" id="winScore">得分: 0</div>
-                    <button class="btn btn-primary" id="nextLevelBtn">下一关</button>
-                    <button class="btn btn-secondary" id="replayWinBtn">重玩本关</button>
-                </div>
-            </div>
-            <div class="overlay" id="loseOverlay" style="display: none;">
-                <div class="overlay-content">
-                    <div class="overlay-title lose">步数用尽</div>
-                    <div class="overlay-score">再试一次吧！</div>
-                    <button class="btn btn-primary" id="retryBtn">重新开始</button>
+                <div class="stat-card">
+                    <div class="stat-label">剩余步数</div>
+                    <div class="stat-value moves" id="movesDisplay">30</div>
                 </div>
             </div>
         </div>
-        <div class="game-controls">
-            <button class="btn btn-secondary" id="restartBtn">重新开始</button>
-            <button class="btn btn-secondary" id="hintBtn">提示</button>
+
+        <!-- Rules Section -->
+        <div class="rules-section">
+            <div class="rules-title">游戏规则</div>
+            <div class="rules-text">
+                点击选择一个数字方块，再点击<strong>相邻</strong>的方块进行交换。<br>
+                当两个相邻方块可通过<strong>加减乘除</strong>运算匹配时，它们会消除！
+            </div>
+            <div class="operator-hint">
+                <span class="operator-tag"><span class="operator-icon add">+</span> 加法</span>
+                <span class="operator-tag"><span class="operator-icon sub">−</span> 减法</span>
+                <span class="operator-tag"><span class="operator-icon mul">×</span> 乘法</span>
+                <span class="operator-tag"><span class="operator-icon div">÷</span> 除法</span>
+            </div>
+        </div>
+
+        <!-- Game Board Section -->
+        <div class="game-board-section">
+            <div class="canvas-wrapper">
+                <canvas id="gameCanvas" width="350" height="350"></canvas>
+                
+                <!-- Start Overlay -->
+                <div class="overlay" id="startOverlay">
+                    <div class="overlay-content animate-fade-in">
+                        <div class="overlay-icon">🎮</div>
+                        <div class="overlay-title start">数字消色块</div>
+                        <div class="overlay-message">
+                            运用算术智慧，消除所有色块！<br>
+                            相同数字或通过运算匹配的数字可以消除
+                        </div>
+                        <div class="overlay-buttons">
+                            <button class="btn btn-primary" id="startBtn">开始游戏</button>
+                        </div>
+                        <div class="hint-text">提示：点击方块选择，再点击相邻方块交换</div>
+                    </div>
+                </div>
+
+                <!-- Win Overlay -->
+                <div class="overlay hidden" id="winOverlay">
+                    <div class="overlay-content animate-fade-in">
+                        <div class="overlay-icon">🎉</div>
+                        <div class="overlay-title win">恭喜过关！</div>
+                        <div class="overlay-score-info">
+                            <div class="overlay-score-row">
+                                <span class="label">当前得分</span>
+                                <span class="value" id="winScore">0</span>
+                            </div>
+                            <div class="overlay-score-row">
+                                <span class="label">剩余步数</span>
+                                <span class="value" id="winMoves">0</span>
+                            </div>
+                        </div>
+                        <div class="overlay-buttons">
+                            <button class="btn btn-primary" id="nextLevelBtn">下一关</button>
+                            <div class="row">
+                                <button class="btn btn-secondary btn-small" id="replayWinBtn">重玩</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lose Overlay -->
+                <div class="overlay hidden" id="loseOverlay">
+                    <div class="overlay-content animate-fade-in">
+                        <div class="overlay-icon">😢</div>
+                        <div class="overlay-title lose">步数用尽</div>
+                        <div class="overlay-message">
+                            别灰心，再试一次吧！<br>
+                            仔细思考每一步的运算组合
+                        </div>
+                        <div class="overlay-buttons">
+                            <button class="btn btn-primary" id="retryBtn">重新开始</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="controls-section">
+            <button class="btn btn-secondary" id="restartBtn">
+                🔄 重新开始
+            </button>
+            <button class="btn btn-secondary" id="hintBtn">
+                💡 提示
+            </button>
         </div>
     </div>
 
@@ -273,12 +748,13 @@
         ];
 
         const CONFIG = {
-            tileSize: 70,
+            tileSize: 65,
             tileSpacing: 8,
-            fontSize: 28,
-            operatorFontSize: 20,
+            fontSize: 26,
+            operatorFontSize: 18,
             animationSpeed: 300,
-            padding: 20
+            padding: 20,
+            minCanvasSize: 300
         };
 
         class GameState {
@@ -338,6 +814,14 @@
                 document.getElementById('retryBtn').addEventListener('click', () => this.restartLevel());
                 document.getElementById('restartBtn').addEventListener('click', () => this.restartLevel());
                 document.getElementById('hintBtn').addEventListener('click', () => this.showHint());
+
+                window.addEventListener('resize', () => this.handleResize());
+            }
+
+            handleResize() {
+                if (this.state.gameStatus === 'playing') {
+                    this.resizeCanvas();
+                }
             }
 
             renderLevelSelector() {
@@ -450,17 +934,18 @@
             }
 
             evaluateOperation(a, b, operator) {
+                if (a === b) return true;
+                
                 switch (operator) {
                     case '+':
-                        return a + b === a * 2 || b + a === b * 2 || a + b > 0;
+                        return a + b === 10 || a + b === 5;
                     case '-':
-                        return Math.abs(a - b) === 0 || a - b === a || b - a === b;
+                        return Math.abs(a - b) === 5 || Math.abs(a - b) === 3;
                     case '×':
-                        return a * b === a || a * b === b || a === 1 || b === 1;
+                        return a * b === 10 || a * b === 12 || a * b === 20;
                     case '÷':
-                        return (b !== 0 && a % b === 0 && a / b === a) || 
-                               (a !== 0 && b % a === 0 && b / a === b) ||
-                               a === b || a === 1 || b === 1;
+                        return (b !== 0 && a % b === 0 && (a / b === 2 || a / b === 3)) ||
+                               (a !== 0 && b % a === 0 && (b / a === 2 || b / a === 3));
                     default:
                         return false;
                 }
@@ -482,17 +967,18 @@
             }
 
             isValidOperation(a, b, operator) {
+                if (a === b) return true;
+                
                 switch (operator) {
                     case '+':
-                        return a + b === 10 || a === b;
+                        return a + b === 10 || a + b === 5;
                     case '-':
-                        return Math.abs(a - b) === 5 || a === b;
+                        return Math.abs(a - b) === 5 || Math.abs(a - b) === 3;
                     case '×':
-                        return a * b === 10 || a * b === 20 || a === b;
+                        return a * b === 10 || a * b === 12 || a * b === 20;
                     case '÷':
-                        return (b !== 0 && a % b === 0 && (a / b === 2 || a / b === 5)) ||
-                               (a !== 0 && b % a === 0 && (b / a === 2 || b / a === 5)) ||
-                               a === b;
+                        return (b !== 0 && a % b === 0 && (a / b === 2 || a / b === 3)) ||
+                               (a !== 0 && b % a === 0 && (b / a === 2 || b / a === 3));
                     default:
                         return false;
                 }
@@ -778,13 +1264,14 @@
                 }
                 
                 this.renderLevelSelector();
-                document.getElementById('winScore').textContent = `得分: ${this.state.score}`;
-                document.getElementById('winOverlay').style.display = 'flex';
+                document.getElementById('winScore').textContent = this.state.score;
+                document.getElementById('winMoves').textContent = this.state.movesLeft;
+                document.getElementById('winOverlay').classList.remove('hidden');
             }
 
             onLose() {
                 this.state.gameStatus = 'lose';
-                document.getElementById('loseOverlay').style.display = 'flex';
+                document.getElementById('loseOverlay').classList.remove('hidden');
             }
 
             nextLevel() {
@@ -834,9 +1321,9 @@
             }
 
             hideAllOverlays() {
-                document.getElementById('startOverlay').style.display = 'none';
-                document.getElementById('winOverlay').style.display = 'none';
-                document.getElementById('loseOverlay').style.display = 'none';
+                document.getElementById('startOverlay').classList.add('hidden');
+                document.getElementById('winOverlay').classList.add('hidden');
+                document.getElementById('loseOverlay').classList.add('hidden');
             }
 
             updateDisplay() {
@@ -847,8 +1334,9 @@
 
             resizeCanvas() {
                 const totalSize = this.state.gridSize * (CONFIG.tileSize + CONFIG.tileSpacing) - CONFIG.tileSpacing;
-                this.canvas.width = totalSize + CONFIG.padding * 2;
-                this.canvas.height = totalSize + CONFIG.padding * 2;
+                const canvasSize = Math.max(totalSize + CONFIG.padding * 2, CONFIG.minCanvasSize);
+                this.canvas.width = canvasSize;
+                this.canvas.height = canvasSize;
             }
 
             gameLoop(timestamp = 0) {
