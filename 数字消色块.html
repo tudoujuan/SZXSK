@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>数字消色块 - 益智闯关游戏</title>
+    <style>
+        /* CSS Reset and Base Styles */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            --bg-dark: #1a1a2e;
+            --bg-darker: #0f172a;
+            --card-bg: rgba(255, 255, 255, 0.08);
+            --card-border: rgba(255, 255, 255, 0.15);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.5);
+            --accent-red: #ff6b6b;
+            --accent-yellow: #feca57;
+            --accent-blue: #48dbfb;
+            --accent-pink: #ff9ff3;
+            --accent-purple: #667eea;
+            --shadow-glow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --transition-fast: 0.2s ease;
+            --transition-normal: 0.3s ease;
+        }
+
+        html {
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(180deg, var(--bg-darker) 0%, var(--bg-dark) 50%, #16213e 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 16px;
+            gap: 16px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Background decoration */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse 80% 50% at 20% -20%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse 80% 50% at 80% 120%, rgba(255, 107, 107, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Main Layout Container */
+        .game-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Header Section */
+        .game-header {
+            text-align: center;
+            padding: 16px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .game-title {
+            font-size: clamp(1.8rem, 6vw, 2.5rem);
+            font-weight: 800;
+            letter-spacing: 2px;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.3));
+            line-height: 1.2;
+        }
+
+        /* Level Selector */
+        .level-selector-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .level-selector-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .level-selector {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            padding: 4px;
+        }
+
+        .level-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .level-btn:hover:not(.locked) {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .level-btn.active {
+            background: linear-gradient(135deg, var(--accent-red), var(--accent-yellow));
+            border-color: transparent;
+            box-shadow: 0 4px 16px rgba(255, 107, 107, 0.4);
+            transform: scale(1.1);
+        }
+
+        .level-btn.locked {
+            opacity: 0.4;
+            cursor: not-allowed;
+            filter: grayscale(0.5);
+        }
+
+        /* Stats Panel */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 12px;
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+        }
+
+        .stat-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 4px;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .stat-value.level { color: var(--accent-red); }
+        .stat-value.score { color: var(--accent-yellow); }
+        .stat-value.moves { color: var(--accent-blue); }
+
+        /* Rules Section */
+        .rules-section {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.03) 100%);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 4px;
+        }
+
+        .rules-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--accent-pink);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .rules-title::before {
+            content: '💡';
+            font-size: 1rem;
+        }
+
+        .rules-text {
+            font-size: 0.82rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+        }
+
+        .rules-text strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .operator-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            padding: 6px 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: var(--radius-sm);
+            flex-wrap: wrap;
+        }
+
+        .operator-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .operator-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .operator-icon.add { background: rgba(72, 219, 251, 0.2); color: var(--accent-blue); }
+        .operator-icon.sub { background: rgba(255, 159, 243, 0.2); color: var(--accent-pink); }
+        .operator-icon.mul { background: rgba(254, 202, 87, 0.2); color: var(--accent-yellow); }
+        .operator-icon.div { background: rgba(255, 107, 107, 0.2); color: var(--accent-red); }
+
+        /* Game Board Area */
+        .game-board-section {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 8px;
+            min-height: 350px;
+            flex: 1;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            display: inline-block;
+            border-radius: var(--radius-lg);
+            overflow: visible;
+        }
+
+        #gameCanvas {
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-glow);
+            cursor: pointer;
+            display: block;
+            background: rgba(26, 26, 46, 0.95);
+        }
+
+        /* Overlay Styles */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(16px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: var(--radius-lg);
+            z-index: 100;
+        }
+
+        .overlay.hidden {
+            display: none !important;
+        }
+
+        .overlay-content {
+            text-align: center;
+            padding: 32px 24px;
+            max-width: 320px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .overlay-icon {
+            font-size: 4rem;
+            margin-bottom: 8px;
+        }
+
+        .overlay-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            line-height: 1.3;
+        }
+
+        .overlay-title.start { 
+            color: var(--accent-pink);
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .overlay-title.win { color: var(--accent-blue); }
+        .overlay-title.lose { color: var(--accent-red); }
+
+        .overlay-message {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .overlay-score-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 16px;
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--card-border);
+        }
+
+        .overlay-score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .overlay-score-row .label { color: var(--text-muted); }
+        .overlay-score-row .value { 
+            color: var(--accent-yellow); 
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .overlay-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .overlay-buttons .row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .overlay-buttons .row > * {
+            flex: 1;
+        }
+
+        .hint-text {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-purple), #764ba2);
+            color: var(--text-primary);
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+            filter: brightness(1.05);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .btn-small {
+            padding: 10px 18px;
+            font-size: 0.8rem;
+        }
+
+        /* Controls Section */
+        .controls-section {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 8px 4px 16px;
+            flex-wrap: wrap;
+        }
+
+        .controls-section .btn {
+            min-width: 120px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 480px) {
+            body {
+                padding: 12px 8px;
+                gap: 8px;
+            }
+
+            .game-wrapper {
+                gap: 8px;
+            }
+
+            .game-header {
+                padding: 8px 4px;
+                gap: 8px;
+            }
+
+            .stats-panel {
+                gap: 8px;
+                padding: 10px 8px;
+            }
+
+            .stat-value {
+                font-size: 1.3rem;
+            }
+
+            .level-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 0.8rem;
+            }
+
+            .rules-section {
+                padding: 12px;
+            }
+
+            .game-board-section {
+                min-height: 300px;
+                padding: 4px;
+            }
+
+            .overlay-content {
+                padding: 24px 16px;
+            }
+
+            .overlay-title {
+                font-size: 1.5rem;
+            }
+
+            .btn {
+                padding: 11px 20px;
+                font-size: 0.85rem;
+            }
+
+            .controls-section .btn {
+                min-width: 100px;
+            }
+        }
+
+        @media (max-height: 700px) {
+            .game-title {
+                font-size: clamp(1.5rem, 5vw, 2rem);
+            }
+
+            .rules-section {
+                display: none;
+            }
+
+            .game-board-section {
+                min-height: 280px;
+            }
+
+            .stats-panel {
+                padding: 8px;
+            }
+
+            .game-header {
+                gap: 6px;
+                padding: 8px 4px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .game-wrapper {
+                max-width: 650px;
+            }
+
+            .stats-panel {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 16px;
+            }
+
+            .stat-card {
+                padding: 12px 8px;
+            }
+
+            .stat-label {
+                font-size: 0.85rem;
+            }
+
+            .stat-value {
+                font-size: 1.7rem;
+            }
+
+            .level-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+        }
+
+        /* Animation Classes */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .animate-pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <!-- Header Section -->
+        <div class="game-header">
+            <h1 class="game-title">数字消色块</h1>
+            
+            <!-- Level Selector -->
+            <div class="level-selector-container">
+                <div class="level-selector-label">选择关卡</div>
+                <div class="level-selector" id="levelSelector"></div>
+            </div>
+            
+            <!-- Stats Panel -->
+            <div class="stats-panel">
+                <div class="stat-card">
+                    <div class="stat-label">关卡</div>
+                    <div class="stat-value level" id="levelDisplay">1</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">分数</div>
+                    <div class="stat-value score" id="scoreDisplay">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">剩余步数</div>
+                    <div class="stat-value moves" id="movesDisplay">30</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rules Section -->
+        <div class="rules-section">
+            <div class="rules-title">游戏规则</div>
+            <div class="rules-text">
+                点击选择一个数字方块，再点击<strong>相邻</strong>的方块进行交换。<br>
+                当两个相邻方块可通过<strong>加减乘除</strong>运算匹配时，它们会消除！
+            </div>
+            <div class="operator-hint">
+                <span class="operator-tag"><span class="operator-icon add">+</span> 加法</span>
+                <span class="operator-tag"><span class="operator-icon sub">−</span> 减法</span>
+                <span class="operator-tag"><span class="operator-icon mul">×</span> 乘法</span>
+                <span class="operator-tag"><span class="operator-icon div">÷</span> 除法</span>
+            </div>
+        </div>
+
+        <!-- Game Board Section -->
+        <div class="game-board-section">
+            <div class="canvas-wrapper">
+                <canvas id="gameCanvas" width="350" height="350"></canvas>
+                
+                <!-- Start Overlay -->
+                <div class="overlay" id="startOverlay">
+                    <div class="overlay-content animate-fade-in">
+                        <div class="overlay-icon">🎮</div>
+                        <div class="overlay-title start">数字消色块</div>
+                        <div class="overlay-message">
+                            运用算术智慧，消除所有色块！<br>
+                            相同数字或通过运算匹配的数字可以消除
+                        </div>
+                        <div class="overlay-buttons">
+                            <button class="btn btn-primary" id="startBtn">开始游戏</button>
+                        </div>
+                        <div class="hint-text">提示：点击方块选择，再点击相邻方块交换</div>
+                    </div>
+                </div>
+
+                <!-- Win Overlay -->
+                <div class="overlay hidden" id="winOverlay">
+                    <div class="overlay-content animate-fade-in">
+                        <div class="overlay-icon">🎉</div>
+                        <div class="overlay-title win">恭喜过关！</div>
+                        <div class="overlay-score-info">
+                            <div class="overlay-score-row">
+                                <span class="label">当前得分</span>
+                                <span class="value" id="winScore">0</span>
+                            </div>
+                            <div class="overlay-score-row">
+                                <span class="label">剩余步数</span>
+                                <span class="value" id="winMoves">0</span>
+                            </div>
+                        </div>
+                        <div class="overlay-buttons">
+                            <button class="btn btn-primary" id="nextLevelBtn">下一关</button>
+                            <div class="row">
+                                <button class="btn btn-secondary btn-small" id="replayWinBtn">重玩</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lose Overlay -->
+                <div class="overlay hidden" id="loseOverlay">
+                    <div class="overlay-content animate-fade-in">
+                        <div class="overlay-icon">😢</div>
+                        <div class="overlay-title lose">步数用尽</div>
+                        <div class="overlay-message">
+                            别灰心，再试一次吧！<br>
+                            仔细思考每一步的运算组合
+                        </div>
+                        <div class="overlay-buttons">
+                            <button class="btn btn-primary" id="retryBtn">重新开始</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="controls-section">
+            <button class="btn btn-secondary" id="restartBtn">
+                🔄 重新开始
+            </button>
+            <button class="btn btn-secondary" id="hintBtn">
+                💡 提示
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const COLORS = [
+            '#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3',
+            '#5f27cd', '#00d2d3', '#1dd1a1', '#ff9f43',
+            '#54a0ff', '#01a3a4', '#ee5a24', '#10ac84'
+        ];
+
+        const LEVELS = [
+            { gridSize: 4, maxMoves: 25, numberRange: [1, 5], operators: ['+'], description: '入门：只有加法' },
+            { gridSize: 4, maxMoves: 25, numberRange: [1, 6], operators: ['+', '-'], description: '初级：加减法' },
+            { gridSize: 5, maxMoves: 30, numberRange: [1, 6], operators: ['+', '-'], description: '进阶：更大棋盘' },
+            { gridSize: 5, maxMoves: 30, numberRange: [1, 6], operators: ['+', '×'], description: '挑战：加入乘法' },
+            { gridSize: 5, maxMoves: 35, numberRange: [1, 7], operators: ['+', '-', '×'], description: '困难：三运算符' },
+            { gridSize: 6, maxMoves: 40, numberRange: [1, 8], operators: ['+', '-', '×'], description: '专家：6x6棋盘' },
+            { gridSize: 6, maxMoves: 40, numberRange: [1, 8], operators: ['+', '-', '×', '÷'], description: '大师：四运算符' },
+            { gridSize: 6, maxMoves: 45, numberRange: [1, 9], operators: ['+', '-', '×', '÷'], description: '传奇：终极挑战' }
+        ];
+
+        const CONFIG = {
+            tileSize: 65,
+            tileSpacing: 8,
+            fontSize: 26,
+            operatorFontSize: 18,
+            animationSpeed: 300,
+            padding: 20,
+            minCanvasSize: 300
+        };
+
+        class GameState {
+            constructor() {
+                this.currentLevel = 0;
+                this.maxUnlockedLevel = 0;
+                this.score = 0;
+                this.movesLeft = 0;
+                this.grid = [];
+                this.gridSize = 0;
+                this.selectedTile = null;
+                this.gameStatus = 'start';
+                this.animations = [];
+                this.highlightedTiles = [];
+            }
+        }
+
+        class Tile {
+            constructor(row, col, value, colorIndex) {
+                this.row = row;
+                this.col = col;
+                this.value = value;
+                this.colorIndex = colorIndex;
+                this.isSelected = false;
+                this.isMatched = false;
+                this.isAnimating = false;
+                this.animationProgress = 0;
+                this.targetRow = row;
+                this.targetCol = col;
+                this.opacity = 1;
+                this.scale = 1;
+            }
+        }
+
+        class NumberMatchGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.state = new GameState();
+                this.lastTime = 0;
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.renderLevelSelector();
+                this.gameLoop();
+            }
+
+            setupEventListeners() {
+                this.canvas.addEventListener('click', (e) => this.handleClick(e));
+                this.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
+                
+                document.getElementById('startBtn').addEventListener('click', () => this.startGame());
+                document.getElementById('nextLevelBtn').addEventListener('click', () => this.nextLevel());
+                document.getElementById('replayWinBtn').addEventListener('click', () => this.restartLevel());
+                document.getElementById('retryBtn').addEventListener('click', () => this.restartLevel());
+                document.getElementById('restartBtn').addEventListener('click', () => this.restartLevel());
+                document.getElementById('hintBtn').addEventListener('click', () => this.showHint());
+
+                window.addEventListener('resize', () => this.handleResize());
+            }
+
+            handleResize() {
+                if (this.state.gameStatus === 'playing') {
+                    this.resizeCanvas();
+                }
+            }
+
+            renderLevelSelector() {
+                const selector = document.getElementById('levelSelector');
+                selector.innerHTML = '';
+                
+                for (let i = 0; i < LEVELS.length; i++) {
+                    const btn = document.createElement('button');
+                    btn.className = 'level-btn';
+                    if (i === this.state.currentLevel) btn.classList.add('active');
+                    if (i > this.state.maxUnlockedLevel) btn.classList.add('locked');
+                    btn.textContent = i + 1;
+                    btn.title = LEVELS[i].description;
+                    
+                    if (i <= this.state.maxUnlockedLevel) {
+                        btn.addEventListener('click', () => {
+                            this.state.currentLevel = i;
+                            this.startGame();
+                            this.renderLevelSelector();
+                        });
+                    }
+                    
+                    selector.appendChild(btn);
+                }
+            }
+
+            startGame() {
+                const level = LEVELS[this.state.currentLevel];
+                this.state.gridSize = level.gridSize;
+                this.state.movesLeft = level.maxMoves;
+                this.state.score = 0;
+                this.state.selectedTile = null;
+                this.state.gameStatus = 'playing';
+                this.state.highlightedTiles = [];
+                
+                this.hideAllOverlays();
+                this.generateSolvableGrid();
+                this.resizeCanvas();
+                this.updateDisplay();
+            }
+
+            generateSolvableGrid() {
+                const level = LEVELS[this.state.currentLevel];
+                const { gridSize, numberRange, operators } = level;
+                
+                this.state.grid = [];
+                let attempts = 0;
+                const maxAttempts = 100;
+                
+                while (attempts < maxAttempts) {
+                    this.state.grid = [];
+                    
+                    for (let row = 0; row < gridSize; row++) {
+                        this.state.grid[row] = [];
+                        for (let col = 0; col < gridSize; col++) {
+                            const value = this.getRandomNumber(numberRange);
+                            const colorIndex = (value - 1) % COLORS.length;
+                            this.state.grid[row][col] = new Tile(row, col, value, colorIndex);
+                        }
+                    }
+                    
+                    if (this.hasPossibleMoves()) {
+                        return;
+                    }
+                    attempts++;
+                }
+            }
+
+            getRandomNumber(range) {
+                return Math.floor(Math.random() * (range[1] - range[0] + 1)) + range[0];
+            }
+
+            hasPossibleMoves() {
+                const level = LEVELS[this.state.currentLevel];
+                const operators = level.operators;
+                
+                for (let row = 0; row < this.state.gridSize; row++) {
+                    for (let col = 0; col < this.state.gridSize; col++) {
+                        const tile = this.state.grid[row][col];
+                        
+                        if (col < this.state.gridSize - 1) {
+                            const rightTile = this.state.grid[row][col + 1];
+                            if (this.checkMatch(tile, rightTile, operators)) {
+                                return true;
+                            }
+                        }
+                        
+                        if (row < this.state.gridSize - 1) {
+                            const downTile = this.state.grid[row + 1][col];
+                            if (this.checkMatch(tile, downTile, operators)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                
+                return false;
+            }
+
+            checkMatch(tile1, tile2, operators) {
+                const v1 = tile1.value;
+                const v2 = tile2.value;
+                
+                for (const op of operators) {
+                    if (this.evaluateOperation(v1, v2, op)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            evaluateOperation(a, b, operator) {
+                if (a === b) return true;
+                
+                switch (operator) {
+                    case '+':
+                        return a + b === 10 || a + b === 5;
+                    case '-':
+                        return Math.abs(a - b) === 5 || Math.abs(a - b) === 3;
+                    case '×':
+                        return a * b === 10 || a * b === 12 || a * b === 20;
+                    case '÷':
+                        return (b !== 0 && a % b === 0 && (a / b === 2 || a / b === 3)) ||
+                               (a !== 0 && b % a === 0 && (b / a === 2 || b / a === 3));
+                    default:
+                        return false;
+                }
+            }
+
+            checkValidMatch(tile1, tile2) {
+                const level = LEVELS[this.state.currentLevel];
+                const operators = level.operators;
+                
+                const v1 = tile1.value;
+                const v2 = tile2.value;
+                
+                for (const op of operators) {
+                    if (this.isValidOperation(v1, v2, op)) {
+                        return { valid: true, operator: op };
+                    }
+                }
+                return { valid: false, operator: null };
+            }
+
+            isValidOperation(a, b, operator) {
+                if (a === b) return true;
+                
+                switch (operator) {
+                    case '+':
+                        return a + b === 10 || a + b === 5;
+                    case '-':
+                        return Math.abs(a - b) === 5 || Math.abs(a - b) === 3;
+                    case '×':
+                        return a * b === 10 || a * b === 12 || a * b === 20;
+                    case '÷':
+                        return (b !== 0 && a % b === 0 && (a / b === 2 || a / b === 3)) ||
+                               (a !== 0 && b % a === 0 && (b / a === 2 || b / a === 3));
+                    default:
+                        return false;
+                }
+            }
+
+            handleClick(e) {
+                if (this.state.gameStatus !== 'playing') return;
+                
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const tile = this.getTileAtPosition(x, y);
+                
+                if (tile) {
+                    this.handleTileClick(tile);
+                }
+            }
+
+            handleMouseMove(e) {
+                if (this.state.gameStatus !== 'playing') return;
+                
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const tile = this.getTileAtPosition(x, y);
+                this.canvas.style.cursor = tile ? 'pointer' : 'default';
+            }
+
+            getTileAtPosition(x, y) {
+                const totalSize = this.state.gridSize * (CONFIG.tileSize + CONFIG.tileSpacing) - CONFIG.tileSpacing;
+                const startX = (this.canvas.width - totalSize) / 2;
+                const startY = (this.canvas.height - totalSize) / 2;
+                
+                for (let row = 0; row < this.state.gridSize; row++) {
+                    for (let col = 0; col < this.state.gridSize; col++) {
+                        const tile = this.state.grid[row][col];
+                        if (tile.isMatched) continue;
+                        
+                        const tileX = startX + col * (CONFIG.tileSize + CONFIG.tileSpacing);
+                        const tileY = startY + row * (CONFIG.tileSize + CONFIG.tileSpacing);
+                        
+                        if (x >= tileX && x <= tileX + CONFIG.tileSize &&
+                            y >= tileY && y <= tileY + CONFIG.tileSize) {
+                            return tile;
+                        }
+                    }
+                }
+                return null;
+            }
+
+            handleTileClick(tile) {
+                if (tile.isMatched || tile.isAnimating) return;
+                
+                this.state.highlightedTiles = [];
+                
+                if (this.state.selectedTile === null) {
+                    this.state.selectedTile = tile;
+                    tile.isSelected = true;
+                    this.highlightAdjacentTiles(tile);
+                } else if (this.state.selectedTile === tile) {
+                    this.state.selectedTile.isSelected = false;
+                    this.state.selectedTile = null;
+                } else {
+                    if (this.areAdjacent(this.state.selectedTile, tile)) {
+                        this.swapTiles(this.state.selectedTile, tile);
+                    } else {
+                        this.state.selectedTile.isSelected = false;
+                        this.state.selectedTile = tile;
+                        tile.isSelected = true;
+                        this.highlightAdjacentTiles(tile);
+                    }
+                }
+            }
+
+            areAdjacent(tile1, tile2) {
+                const rowDiff = Math.abs(tile1.row - tile2.row);
+                const colDiff = Math.abs(tile1.col - tile2.col);
+                return (rowDiff === 1 && colDiff === 0) || (rowDiff === 0 && colDiff === 1);
+            }
+
+            highlightAdjacentTiles(tile) {
+                const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+                const level = LEVELS[this.state.currentLevel];
+                const operators = level.operators;
+                
+                for (const [dr, dc] of directions) {
+                    const newRow = tile.row + dr;
+                    const newCol = tile.col + dc;
+                    
+                    if (newRow >= 0 && newRow < this.state.gridSize &&
+                        newCol >= 0 && newCol < this.state.gridSize) {
+                        const adjacentTile = this.state.grid[newRow][newCol];
+                        if (!adjacentTile.isMatched) {
+                            const tempTile1 = new Tile(0, 0, tile.value, tile.colorIndex);
+                            const tempTile2 = new Tile(0, 0, adjacentTile.value, adjacentTile.colorIndex);
+                            
+                            if (this.checkMatch(tempTile1, tempTile2, operators)) {
+                                this.state.highlightedTiles.push(adjacentTile);
+                            }
+                        }
+                    }
+                }
+            }
+
+            async swapTiles(tile1, tile2) {
+                this.state.movesLeft--;
+                this.updateDisplay();
+                
+                tile1.isSelected = false;
+                this.state.selectedTile = null;
+                this.state.highlightedTiles = [];
+                
+                await this.animateSwap(tile1, tile2);
+                
+                const tempRow = tile1.row;
+                const tempCol = tile1.col;
+                
+                tile1.row = tile2.row;
+                tile1.col = tile2.col;
+                tile2.row = tempRow;
+                tile2.col = tempCol;
+                
+                this.state.grid[tile1.row][tile1.col] = tile1;
+                this.state.grid[tile2.row][tile2.col] = tile2;
+                
+                const level = LEVELS[this.state.currentLevel];
+                const operators = level.operators;
+                
+                if (this.checkMatch(tile1, tile2, operators)) {
+                    await this.matchAndRemove(tile1, tile2);
+                    
+                    if (this.checkWin()) {
+                        this.onWin();
+                        return;
+                    }
+                    
+                    if (!this.hasPossibleMoves() && this.state.movesLeft > 0) {
+                        this.shuffleBoard();
+                    }
+                }
+                
+                if (this.state.movesLeft <= 0 && !this.checkWin()) {
+                    this.onLose();
+                }
+            }
+
+            async animateSwap(tile1, tile2) {
+                return new Promise(resolve => {
+                    const startTime = performance.now();
+                    const duration = CONFIG.animationSpeed;
+                    
+                    tile1.isAnimating = true;
+                    tile2.isAnimating = true;
+                    
+                    tile1.targetRow = tile2.row;
+                    tile1.targetCol = tile2.col;
+                    tile2.targetRow = tile1.row;
+                    tile2.targetCol = tile1.col;
+                    
+                    const animate = (currentTime) => {
+                        const elapsed = currentTime - startTime;
+                        const progress = Math.min(elapsed / duration, 1);
+                        
+                        tile1.animationProgress = progress;
+                        tile2.animationProgress = progress;
+                        
+                        if (progress < 1) {
+                            requestAnimationFrame(animate);
+                        } else {
+                            tile1.isAnimating = false;
+                            tile2.isAnimating = false;
+                            tile1.animationProgress = 0;
+                            tile2.animationProgress = 0;
+                            resolve();
+                        }
+                    };
+                    
+                    requestAnimationFrame(animate);
+                });
+            }
+
+            async matchAndRemove(tile1, tile2) {
+                const level = LEVELS[this.state.currentLevel];
+                let matchOperator = null;
+                
+                for (const op of level.operators) {
+                    if (this.checkMatch(tile1, tile2, [op])) {
+                        matchOperator = op;
+                        break;
+                    }
+                }
+                
+                const baseScore = 100;
+                const operatorBonus = { '+': 1, '-': 1.2, '×': 1.5, '÷': 1.8 };
+                const bonus = operatorBonus[matchOperator] || 1;
+                const moveBonus = this.state.movesLeft * 5;
+                
+                this.state.score += Math.floor(baseScore * bonus + moveBonus);
+                this.updateDisplay();
+                
+                return new Promise(resolve => {
+                    const startTime = performance.now();
+                    const duration = CONFIG.animationSpeed;
+                    
+                    tile1.isMatched = true;
+                    tile2.isMatched = true;
+                    tile1.isAnimating = true;
+                    tile2.isAnimating = true;
+                    
+                    const animate = (currentTime) => {
+                        const elapsed = currentTime - startTime;
+                        const progress = Math.min(elapsed / duration, 1);
+                        
+                        tile1.opacity = 1 - progress;
+                        tile2.opacity = 1 - progress;
+                        tile1.scale = 1 - progress * 0.5;
+                        tile2.scale = 1 - progress * 0.5;
+                        
+                        if (progress < 1) {
+                            requestAnimationFrame(animate);
+                        } else {
+                            tile1.isAnimating = false;
+                            tile2.isAnimating = false;
+                            resolve();
+                        }
+                    };
+                    
+                    requestAnimationFrame(animate);
+                });
+            }
+
+            checkWin() {
+                for (let row = 0; row < this.state.gridSize; row++) {
+                    for (let col = 0; col < this.state.gridSize; col++) {
+                        if (!this.state.grid[row][col].isMatched) {
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+
+            shuffleBoard() {
+                const level = LEVELS[this.state.currentLevel];
+                const tiles = [];
+                
+                for (let row = 0; row < this.state.gridSize; row++) {
+                    for (let col = 0; col < this.state.gridSize; col++) {
+                        if (!this.state.grid[row][col].isMatched) {
+                            tiles.push(this.state.grid[row][col]);
+                        }
+                    }
+                }
+                
+                if (tiles.length < 2) return;
+                
+                let attempts = 0;
+                while (attempts < 50) {
+                    for (let i = tiles.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        const tempValue = tiles[i].value;
+                        const tempColor = tiles[i].colorIndex;
+                        tiles[i].value = tiles[j].value;
+                        tiles[i].colorIndex = tiles[j].colorIndex;
+                        tiles[j].value = tempValue;
+                        tiles[j].colorIndex = tempColor;
+                    }
+                    
+                    if (this.hasPossibleMoves()) {
+                        return;
+                    }
+                    attempts++;
+                }
+            }
+
+            onWin() {
+                this.state.gameStatus = 'win';
+                
+                if (this.state.currentLevel < LEVELS.length - 1) {
+                    this.state.maxUnlockedLevel = Math.max(this.state.maxUnlockedLevel, this.state.currentLevel + 1);
+                }
+                
+                this.renderLevelSelector();
+                document.getElementById('winScore').textContent = this.state.score;
+                document.getElementById('winMoves').textContent = this.state.movesLeft;
+                document.getElementById('winOverlay').classList.remove('hidden');
+            }
+
+            onLose() {
+                this.state.gameStatus = 'lose';
+                document.getElementById('loseOverlay').classList.remove('hidden');
+            }
+
+            nextLevel() {
+                if (this.state.currentLevel < LEVELS.length - 1) {
+                    this.state.currentLevel++;
+                    this.startGame();
+                    this.renderLevelSelector();
+                }
+            }
+
+            restartLevel() {
+                this.startGame();
+            }
+
+            showHint() {
+                if (this.state.gameStatus !== 'playing') return;
+                
+                const level = LEVELS[this.state.currentLevel];
+                const operators = level.operators;
+                
+                for (let row = 0; row < this.state.gridSize; row++) {
+                    for (let col = 0; col < this.state.gridSize; col++) {
+                        const tile = this.state.grid[row][col];
+                        if (tile.isMatched) continue;
+                        
+                        if (col < this.state.gridSize - 1) {
+                            const rightTile = this.state.grid[row][col + 1];
+                            if (!rightTile.isMatched && this.checkMatch(tile, rightTile, operators)) {
+                                this.state.selectedTile = tile;
+                                tile.isSelected = true;
+                                this.state.highlightedTiles = [rightTile];
+                                return;
+                            }
+                        }
+                        
+                        if (row < this.state.gridSize - 1) {
+                            const downTile = this.state.grid[row + 1][col];
+                            if (!downTile.isMatched && this.checkMatch(tile, downTile, operators)) {
+                                this.state.selectedTile = tile;
+                                tile.isSelected = true;
+                                this.state.highlightedTiles = [downTile];
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
+            hideAllOverlays() {
+                document.getElementById('startOverlay').classList.add('hidden');
+                document.getElementById('winOverlay').classList.add('hidden');
+                document.getElementById('loseOverlay').classList.add('hidden');
+            }
+
+            updateDisplay() {
+                document.getElementById('levelDisplay').textContent = this.state.currentLevel + 1;
+                document.getElementById('scoreDisplay').textContent = this.state.score;
+                document.getElementById('movesDisplay').textContent = this.state.movesLeft;
+            }
+
+            resizeCanvas() {
+                const totalSize = this.state.gridSize * (CONFIG.tileSize + CONFIG.tileSpacing) - CONFIG.tileSpacing;
+                const canvasSize = Math.max(totalSize + CONFIG.padding * 2, CONFIG.minCanvasSize);
+                this.canvas.width = canvasSize;
+                this.canvas.height = canvasSize;
+            }
+
+            gameLoop(timestamp = 0) {
+                const deltaTime = timestamp - this.lastTime;
+                this.lastTime = timestamp;
+                
+                this.render();
+                requestAnimationFrame((t) => this.gameLoop(t));
+            }
+
+            render() {
+                this.ctx.fillStyle = 'rgba(26, 26, 46, 0.95)';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                if (this.state.gameStatus === 'start') return;
+                
+                const totalSize = this.state.gridSize * (CONFIG.tileSize + CONFIG.tileSpacing) - CONFIG.tileSpacing;
+                const startX = (this.canvas.width - totalSize) / 2;
+                const startY = (this.canvas.height - totalSize) / 2;
+                
+                for (let row = 0; row < this.state.gridSize; row++) {
+                    for (let col = 0; col < this.state.gridSize; col++) {
+                        const tile = this.state.grid[row][col];
+                        this.drawTile(tile, startX, startY);
+                    }
+                }
+                
+                if (this.state.selectedTile && this.state.highlightedTiles.length > 0) {
+                    this.drawConnectionLines(startX, startY);
+                }
+            }
+
+            drawTile(tile, startX, startY) {
+                if (tile.isMatched && tile.opacity <= 0) return;
+                
+                const x = startX + tile.col * (CONFIG.tileSize + CONFIG.tileSpacing);
+                const y = startY + tile.row * (CONFIG.tileSize + CONFIG.tileSpacing);
+                
+                this.ctx.save();
+                
+                const centerX = x + CONFIG.tileSize / 2;
+                const centerY = y + CONFIG.tileSize / 2;
+                
+                if (tile.isSelected) {
+                    this.ctx.shadowColor = '#fff';
+                    this.ctx.shadowBlur = 20;
+                }
+                
+                const isHighlighted = this.state.highlightedTiles.includes(tile);
+                if (isHighlighted) {
+                    this.ctx.shadowColor = '#48dbfb';
+                    this.ctx.shadowBlur = 25;
+                }
+                
+                this.ctx.globalAlpha = tile.opacity;
+                this.ctx.translate(centerX, centerY);
+                this.ctx.scale(tile.scale, tile.scale);
+                this.ctx.translate(-centerX, -centerY);
+                
+                const radius = 12;
+                this.ctx.fillStyle = COLORS[tile.colorIndex];
+                this.ctx.beginPath();
+                this.ctx.roundRect(x, y, CONFIG.tileSize, CONFIG.tileSize, radius);
+                this.ctx.fill();
+                
+                const gradient = this.ctx.createLinearGradient(x, y, x + CONFIG.tileSize, y + CONFIG.tileSize);
+                gradient.addColorStop(0, 'rgba(255,255,255,0.3)');
+                gradient.addColorStop(1, 'rgba(255,255,255,0)');
+                this.ctx.fillStyle = gradient;
+                this.ctx.beginPath();
+                this.ctx.roundRect(x, y, CONFIG.tileSize, CONFIG.tileSize, radius);
+                this.ctx.fill();
+                
+                this.ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.roundRect(x, y, CONFIG.tileSize, CONFIG.tileSize, radius);
+                this.ctx.stroke();
+                
+                if (tile.isSelected) {
+                    this.ctx.strokeStyle = '#fff';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.setLineDash([5, 5]);
+                    this.ctx.beginPath();
+                    this.ctx.roundRect(x + 3, y + 3, CONFIG.tileSize - 6, CONFIG.tileSize - 6, radius - 3);
+                    this.ctx.stroke();
+                    this.ctx.setLineDash([]);
+                }
+                
+                this.ctx.fillStyle = '#fff';
+                this.ctx.font = `bold ${CONFIG.fontSize}px 'Segoe UI', sans-serif`;
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'middle';
+                this.ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                this.ctx.shadowBlur = 4;
+                this.ctx.shadowOffsetX = 2;
+                this.ctx.shadowOffsetY = 2;
+                this.ctx.fillText(tile.value, x + CONFIG.tileSize / 2, y + CONFIG.tileSize / 2);
+                
+                this.ctx.restore();
+            }
+
+            drawConnectionLines(startX, startY) {
+                const selected = this.state.selectedTile;
+                const selectedX = startX + selected.col * (CONFIG.tileSize + CONFIG.tileSpacing) + CONFIG.tileSize / 2;
+                const selectedY = startY + selected.row * (CONFIG.tileSize + CONFIG.tileSpacing) + CONFIG.tileSize / 2;
+                
+                for (const highlighted of this.state.highlightedTiles) {
+                    const hX = startX + highlighted.col * (CONFIG.tileSize + CONFIG.tileSpacing) + CONFIG.tileSize / 2;
+                    const hY = startY + highlighted.row * (CONFIG.tileSize + CONFIG.tileSpacing) + CONFIG.tileSize / 2;
+                    
+                    this.ctx.save();
+                    this.ctx.strokeStyle = '#48dbfb';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.setLineDash([10, 5]);
+                    this.ctx.globalAlpha = 0.6;
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(selectedX, selectedY);
+                    this.ctx.lineTo(hX, hY);
+                    this.ctx.stroke();
+                    
+                    const level = LEVELS[this.state.currentLevel];
+                    let matchOperator = null;
+                    for (const op of level.operators) {
+                        if (this.checkMatch(selected, highlighted, [op])) {
+                            matchOperator = op;
+                            break;
+                        }
+                    }
+                    
+                    if (matchOperator) {
+                        const midX = (selectedX + hX) / 2;
+                        const midY = (selectedY + hY) / 2;
+                        
+                        this.ctx.setLineDash([]);
+                        this.ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                        this.ctx.beginPath();
+                        this.ctx.roundRect(midX - 20, midY - 20, 40, 40, 10);
+                        this.ctx.fill();
+                        
+                        this.ctx.fillStyle = '#48dbfb';
+                        this.ctx.font = `bold ${CONFIG.operatorFontSize}px 'Segoe UI', sans-serif`;
+                        this.ctx.textAlign = 'center';
+                        this.ctx.textBaseline = 'middle';
+                        this.ctx.fillText(matchOperator, midX, midY);
+                    }
+                    
+                    this.ctx.restore();
+                }
+            }
+        }
+
+        window.addEventListener('load', () => {
+            new NumberMatchGame();
+        });
+    </script>
+</body>
+</html>
